@@ -149,7 +149,7 @@ These settings live in the GitHub UI and are not stored in the repository. Maint
 
 - Require a pull request before merging, with at least 1 approving review.
 - Dismiss stale approvals when new commits are pushed.
-- Require status checks to pass: `pr-title`, `markdown-lint`, and `build / package`.
+- Require status checks to pass: `pr-title`, `markdown-lint`, `build / package`, and `build / e2e`.
 - Require branches to be up to date before merging.
 - Require conversation resolution before merging.
 - Require linear history and allow only squash merges.

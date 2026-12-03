@@ -4,7 +4,7 @@ Guidance for AI agents working in this repository. Details live in [DEVELOPMENT.
 
 ## Commands
 
-Run these before a change is done. CI (`build.yml`) runs lint, tests and the build, which includes the typecheck. It does not run `check:file` or `test:e2e`, so a green CI does not cover them.
+Run these before a change is done. CI (`build.yml`, for pull requests and releases) runs all of them: the `package` job runs lint, tests, the build (which includes the typecheck) and `check:file`; the `e2e` job runs the Playwright tests against the packaged build.
 
 ```bash
 npm run verify        # typecheck, lint, tests, build and check:file in one go

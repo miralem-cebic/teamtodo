@@ -7,6 +7,8 @@ export default defineConfig({
   timeout: 30_000,
   reporter: [['list']],
   workers: 3,
+  // In CI a forgotten test.only fails the run instead of skipping the rest of the suite.
+  forbidOnly: !!process.env.CI,
   use: {
     channel: process.env.BROWSER_CHANNEL || 'chrome',
     headless: !process.env.HEADED,
