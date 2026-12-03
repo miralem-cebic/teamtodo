@@ -36,6 +36,7 @@ Chrome blocks module scripts and CORS requests under `file://`. Therefore:
 - `build/fileProtocol.ts`: a Vite plugin that removes `type="module"` and `crossorigin` from the built `index.html` and loads the script with `defer`. It fails the build if `type="module"` remains.
 - The Hanken Grotesk font (`@fontsource`) is embedded as a `data:` URL in the CSS.
 - The same plugin adds a Content Security Policy to the built `index.html` (`CONTENT_SECURITY_POLICY` in `build/fileProtocol.ts`): no network access (`connect-src 'none'`), scripts only from the build. It is not added in `npm run dev`, because the dev server injects inline scripts. `npm run check:file` shows a refused inline script as a console error, which fails the check.
+- The same build is also published to GitHub Pages. [ADR 0002](docs/adr/0002-baseline-profile-local-only-with-pages.md) explains why the engineering-baseline profile stays `local-only` anyway, what that means for the Pages copy (no response headers, framing), and how to roll Pages back to an earlier release.
 
 ## Architecture
 
