@@ -48,7 +48,9 @@ Proposed follow-up: move both calls into `src/data/fs/`, then add an ESLint rule
 
 ### LOC-007: Writes survive crashes (should)
 
-**Met.** `src/data/persister.ts` writes the unsaved tasks to `localStorage` (`teamtodo.unsaved.v1`) when the page unloads, when a save fails, and when part of the UI crashes (`saveEmergencyCopy()` in `src/app/session.ts`). After the folder is opened again, `recoverEmergencyCopy()` restores a task only if it passes the same validation as a file (`migrate('task', …)`) and is newer than the copy in the folder. `tests/e2e/crash.spec.ts` checks that the copy is written when the UI crashes. No test covers the restore; a unit test for `recoverEmergencyCopy()` would close that gap.
+**Met.** `src/data/persister.ts` writes the unsaved tasks to `localStorage` (`teamtodo.unsaved.v1`) when the page unloads, when a save fails, and when part of the UI crashes (`saveEmergencyCopy()` in `src/app/session.ts`). After the folder is opened again, `recoverEmergencyCopy()` restores a task only if it passes the same validation as a file (`migrate('task', …)`). `tests/e2e/crash.spec.ts` checks that the copy is written when the UI crashes.
+
+The first review found no test for the restore. `tests/unit/emergencyCopy.test.ts` (0.5.0) adds one, and it found two ways to lose unsaved work: the copy replaced a task only when its newest field was newer than the folder's, so an unsaved edit was dropped when someone else had changed another field later, and an unsaved comment (which changes no field) was always dropped. The copy is now merged field by field with `mergeTask()`, like a change from another device.
 
 ### TS-022: External data is validated at the boundary (should)
 

@@ -4,27 +4,10 @@ import { loadSeen } from '../../src/lib/notifications';
 import { StorageDir } from '../../src/data/fs/storageFs';
 import { parseEmergencyCopy } from '../../src/data/persister';
 import { readPrefs } from '../../src/store/prefs';
+import { memoryStorage } from './memoryStorage';
 
 // Values in localStorage are untrusted input like the data folder: another version of the app,
 // an extension or a person in the developer tools can leave anything there (baseline rule TS-022).
-
-function memoryStorage(entries: Record<string, string> = {}): Storage {
-  const items = new Map(Object.entries(entries));
-  return {
-    get length() {
-      return items.size;
-    },
-    clear: () => items.clear(),
-    getItem: (key) => items.get(key) ?? null,
-    key: (index) => [...items.keys()][index] ?? null,
-    removeItem: (key) => {
-      items.delete(key);
-    },
-    setItem: (key, value) => {
-      items.set(key, String(value));
-    },
-  };
-}
 
 let storage: Storage;
 beforeEach(() => {

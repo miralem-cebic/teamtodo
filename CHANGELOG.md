@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - The app starts, and the inbox opens, even when a value that teamtodo keeps in the browser is damaged, for example by an older version or a browser extension. This covers the view settings, the inbox read status, the list of notifications already shown and the emergency copy of unsaved changes. A damaged value is ignored or reset to its default; the data folder is not affected.
+- Changes that could not be saved because the data folder was unreachable are no longer lost when someone else changed the same task in the meantime. Before, a comment written in that time was always dropped, and an edit was dropped if another person had changed a different field of the task later. The saved copy in the browser is now merged field by field, like a change from another device.
 
 ## [0.4.2] - 2026-10-21
 
