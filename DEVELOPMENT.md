@@ -4,7 +4,7 @@ teamtodo is a local web app (React 19, TypeScript, Vite) for task management, mo
 
 ## Setup
 
-Requirements: Node.js 20 or newer (CI uses Node 22).
+Requirements: Node.js 22.13 or newer, but not 23 or 25 (`^22.13.0 || ^24.0.0 || >=26.0.0`, the range that ESLint, Vite and Vitest accept). CI uses Node 22, set in `.nvmrc`; `nvm use` picks the same version locally.
 
 ```bash
 npm ci             # install exact dependencies from package-lock.json
