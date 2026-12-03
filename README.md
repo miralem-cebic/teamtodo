@@ -45,6 +45,8 @@ Open <https://miralem-cebic.github.io/teamtodo/> in Google Chrome or Microsoft E
 
 ### Build from source
 
+Requires Node.js 22.13 or newer, but not 23 or 25.
+
 ```bash
 git clone https://github.com/miralem-cebic/teamtodo.git
 cd teamtodo

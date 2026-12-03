@@ -30,7 +30,7 @@ jobs:
         if: ${{ hashFiles('package.json') != '' }}
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
 
       - name: Install, test and build
         if: ${{ hashFiles('package.json') != '' }}
