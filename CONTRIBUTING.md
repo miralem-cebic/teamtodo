@@ -171,6 +171,8 @@ To upgrade the baseline:
 2. Run the checker against it locally: `npx --yes "github:miralem-cebic/engineering-baseline#vX.Y.Z" check`.
 3. In one pull request, point the `uses:` line of the `conformance` job to the commit of `vX.Y.Z` with `# vX.Y.Z` after it, change `"baseline"` in `baseline.json` to `X.Y.Z`, and fix the rules that now fail or add a waiver.
 
+Decisions on single rules, the reviews of the `manual` rules and the reason for `strict: true` are recorded in [`docs/baseline-review.md`](docs/baseline-review.md). Repeat the manual reviews there when you upgrade the baseline.
+
 ## Repository settings (maintainers)
 
 These settings live in the GitHub UI and are not stored in the repository. Maintainers set them by hand, and this list is the reference for them: when a setting changes, change it here and in the UI.
