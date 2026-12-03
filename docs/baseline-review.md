@@ -27,7 +27,7 @@ Every rule is adopted, so `waivers` in `baseline.json` stays empty.
 | LOC-008 No network access in the code | must | Met |
 | LOC-006 Browser file APIs live in one module | should | Partly met |
 | LOC-007 Writes survive crashes | should | Met |
-| TS-022 External data is validated at the boundary | should | Met for the data folder, not for browser storage |
+| TS-022 External data is validated at the boundary | should | Met (browser storage since the fix in 0.5.0) |
 | TDD-004 Every bug fix starts with a failing test | should | Met as a review rule |
 | GEN-020 Vendor and platform modules are preferred | should | Met |
 | TS-023 Failures are values at module boundaries | proposed | Partly met, not extended |
@@ -54,13 +54,12 @@ Proposed follow-up: move both calls into `src/data/fs/`, then add an ESLint rule
 
 **Met for the data folder.** Files are parsed into `unknown` and then upgraded and validated (`src/data/parse/parseFile.ts`, `src/data/migrations.ts`, `src/data/validate.ts`, `src/data/fs/FsRepository.ts`).
 
-**Not met for browser storage and one helper:**
+**Browser storage: not met at first, fixed for 0.5.0.** The first review found values from `localStorage` cast after `JSON.parse`: the inbox read state (`src/features/inbox/inbox.ts`), the seen notifications (`src/lib/notifications.ts`), the test-mode folder (`src/data/fs/storageFs.ts`) and the envelope of the emergency copy (`src/app/session.ts`). A malformed value could throw: `loadInboxRead()` passed `read` to `new Set()` outside its `try` block. The settings in `src/store/prefs.ts` had the same cast and were missed in the first review; a stored `"view": null` stopped the app at start. All five now parse into `unknown` and check the shape with small guards (`parseStored`, `isRecord` and `stringItems` in `src/lib/storage.ts`); a malformed value falls back to its default. The unused `readJson<T>()` was removed. Tests: `tests/unit/browserStorage.test.ts`.
 
-- `readJson<T>()` in `src/data/fs/jsonFile.ts` returns `JSON.parse(…) as T`. It is exported but not used.
-- Values from `localStorage` are cast after `JSON.parse`: the inbox read state (`src/features/inbox/inbox.ts`), the seen notifications (`src/lib/notifications.ts`), the test-mode folder (`src/data/fs/storageFs.ts`) and the envelope of the emergency copy (`src/app/session.ts`; the tasks inside it are validated). This data comes from the same browser, not from the shared folder, but a malformed value can still throw. For example, `loadInboxRead()` passes `read` to `new Set()` outside its `try` block.
+**Still open:**
+
 - `migrate<T>()` returns `as T` with a `T` that the caller chooses. Typing it per file kind would remove those casts.
-
-Proposed follow-up: remove `readJson()`, and validate the `localStorage` values with small type guards.
+- `runReadBackup()` in `src/data/fs/FsRepository.ts` casts the envelope of a backup file (`schemaVersion`, the lists). Every record inside is validated, but a damaged envelope fails with a `TypeError` instead of `InvalidFileError`.
 
 ### TDD-004: Every bug fix starts with a failing test (should)
 

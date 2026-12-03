@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Building from source needs Node.js 22.13 or newer, but not 23 or 25. `package.json` and the development guide now state the range that the build tools accept, and CI reads its Node version from `.nvmrc` (#55).
 
+### Fixed
+
+- The app starts, and the inbox opens, even when a value that teamtodo keeps in the browser is damaged, for example by an older version or a browser extension. This covers the view settings, the inbox read status, the list of notifications already shown and the emergency copy of unsaved changes. A damaged value is ignored or reset to its default; the data folder is not affected.
+
 ## [0.4.2] - 2026-10-21
 
 ### Changed

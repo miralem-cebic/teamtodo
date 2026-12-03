@@ -4,6 +4,7 @@ import { setNotifications, usePrefs } from '../store/prefs';
 import { t } from '../i18n';
 import type { ID, TaskState, User } from '../data/types';
 import { today } from './dates';
+import { parseStored, stringItems } from './storage';
 
 // Browser notifications: a teammate assigns a task to me, or a task of mine is due soon.
 // Opt-in per browser. They appear while the app is open (it reads changes from the folder every 10 s).
@@ -58,11 +59,11 @@ export function dueNotices(tasks: Record<ID, TaskState>, meId: ID, now: Date, to
   return out;
 }
 
-function loadSeen(): Set<string> {
+export function loadSeen(): Set<string> {
   try {
-    return new Set<string>(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[]);
+    return new Set(stringItems(parseStored(localStorage.getItem(SEEN_KEY))));
   } catch {
-    return new Set();
+    return new Set(); // storage is not available
   }
 }
 

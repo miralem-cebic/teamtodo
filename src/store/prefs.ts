@@ -1,8 +1,10 @@
 import { create } from 'zustand';
-import type { ID } from '../data/types';
-import { readStorage } from '../lib/storage';
-import type { Lang } from '../i18n/languages';
-import { defaultSettings, type View, type ViewSettings } from './selectors';
+import { brandId } from '../data/ids';
+import type { ID, TaskStatus } from '../data/types';
+import { isValidId } from '../data/validate';
+import { isRecord, parseStored, readStorage } from '../lib/storage';
+import { LANGS, type Lang } from '../i18n/languages';
+import { defaultSettings, type CompletedFilter, type DueFilter, type GroupBy, type SortBy, type View, type ViewSettings } from './selectors';
 
 // Settings per browser (not in the shared folder): view, grouping, filters, collapsed sections.
 
@@ -37,17 +39,84 @@ export interface Prefs {
 
 const fallback: Prefs = { view: { type: 'my' }, layout: {}, settings: {}, collapsed: {}, expanded: {} };
 
-function read(): Prefs {
-  try {
-    const raw = readStorage(KEY, LEGACY_KEY);
-    if (raw) return { ...fallback, ...(JSON.parse(raw) as Partial<Prefs>) };
-  } catch {
-    /* localStorage not available */
-  }
-  return fallback;
+// Stored settings are checked field by field: a value with the wrong shape falls back to its default,
+// the valid ones are kept, so a damaged entry cannot stop the app from starting.
+const LAYOUTS: readonly Layout[] = ['list', 'board', 'calendar'];
+const GROUPS: readonly GroupBy[] = ['section', 'due', 'status', 'assignee', 'project', 'tag', 'none'];
+const SORTS: readonly SortBy[] = ['manual', 'due', 'title', 'assignee', 'created'];
+const COMPLETED: readonly CompletedFilter[] = ['open', 'all', 'done'];
+const DUES: readonly DueFilter[] = ['all', 'overdue', 'today', 'week', 'none'];
+const STATUSES: readonly (TaskStatus | 'done')[] = ['todo', 'doing', 'waiting', 'done'];
+
+const oneOf = <T extends string>(list: readonly T[], v: unknown): T | undefined => list.find((x) => x === v);
+const flag = (v: unknown): boolean | undefined => (typeof v === 'boolean' ? v : undefined);
+const text = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+
+/** The entries of a stored record whose values pass `item`; the others are left out */
+function recordOf<T>(v: unknown, item: (x: unknown) => T | undefined): Record<string, T> {
+  if (!isRecord(v)) return {};
+  return Object.fromEntries(
+    Object.entries(v).flatMap(([key, x]): [string, T][] => {
+      const value = item(x);
+      return value === undefined ? [] : [[key, value]];
+    }),
+  );
 }
 
-export const usePrefs = create<Prefs>()(() => read());
+function viewOf(v: unknown): View | undefined {
+  if (!isRecord(v)) return undefined;
+  const { type, id } = v;
+  if (type === 'my' || type === 'inbox' || type === 'templates') return { type };
+  if (type === 'project' && isValidId(id)) return { type, id: brandId<'ProjectId'>(id) };
+  return undefined;
+}
+
+function settingsOf(v: unknown): Partial<ViewSettings> | undefined {
+  if (!isRecord(v)) return undefined;
+  const out: Partial<ViewSettings> = {};
+  const group = oneOf(GROUPS, v['group']);
+  if (group) out.group = group;
+  const sort = oneOf(SORTS, v['sort']);
+  if (sort) out.sort = sort;
+  const completed = oneOf(COMPLETED, v['completed']);
+  if (completed) out.completed = completed;
+  const due = oneOf(DUES, v['due']);
+  if (due) out.due = due;
+  const status = v['status'];
+  if (Array.isArray(status)) out.status = status.flatMap((x) => oneOf(STATUSES, x) ?? []);
+  const assignee = text(v['assignee']);
+  if (assignee !== undefined) out.assignee = assignee;
+  const tag = text(v['tag']);
+  if (tag !== undefined) out.tag = tag;
+  return out;
+}
+
+function parsePrefs(raw: string | null): Prefs {
+  const v = parseStored(raw);
+  if (!isRecord(v)) return fallback;
+  const prefs: Prefs = {
+    view: viewOf(v['view']) ?? fallback.view,
+    layout: recordOf(v['layout'], (x) => oneOf(LAYOUTS, x)),
+    settings: recordOf(v['settings'], settingsOf),
+    collapsed: recordOf(v['collapsed'], (x) => (isRecord(x) ? recordOf(x, flag) : undefined)),
+    expanded: recordOf(v['expanded'], flag),
+  };
+  const showActivity = flag(v['showActivity']);
+  if (showActivity !== undefined) prefs.showActivity = showActivity;
+  const inboxUnreadOnly = flag(v['inboxUnreadOnly']);
+  if (inboxUnreadOnly !== undefined) prefs.inboxUnreadOnly = inboxUnreadOnly;
+  const notifications = flag(v['notifications']);
+  if (notifications !== undefined) prefs.notifications = notifications;
+  const language = oneOf(LANGS, v['language']);
+  if (language) prefs.language = language;
+  const palette = oneOf(PALETTES, v['palette']);
+  if (palette) prefs.palette = palette;
+  return prefs;
+}
+
+export const readPrefs = (): Prefs => parsePrefs(readStorage(KEY, LEGACY_KEY));
+
+export const usePrefs = create<Prefs>()(() => readPrefs());
 usePrefs.subscribe((p) => {
   try {
     localStorage.setItem(KEY, JSON.stringify(p));

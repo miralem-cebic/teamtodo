@@ -6,7 +6,7 @@ import { clearDirHandle, loadDirHandle, saveDirHandle } from '../data/fs/handleS
 import { StorageDir } from '../data/fs/storageFs';
 import { ensureReadWrite } from '../data/fs/permission';
 import { checkSupport } from '../data/fs/support';
-import { EMERGENCY_KEY, LEGACY_EMERGENCY_KEY, Persister } from '../data/persister';
+import { EMERGENCY_KEY, LEGACY_EMERGENCY_KEY, parseEmergencyCopy, Persister } from '../data/persister';
 import { dailyBackup, purge, restoreBackup } from '../data/maintenance';
 import { migrate } from '../data/migrations';
 import { SyncEngine } from '../data/sync';
@@ -236,10 +236,8 @@ async function load() {
 /** Restore unsaved changes from an earlier session (the folder was not reachable then) */
 function recoverEmergencyCopy(workspaceId: ID) {
   try {
-    const raw = readStorage(EMERGENCY_KEY, LEGACY_EMERGENCY_KEY);
-    if (!raw) return;
-    const copy = JSON.parse(raw) as { workspaceId?: ID; tasks?: unknown[] };
-    if (copy.workspaceId !== workspaceId || !copy.tasks?.length) return;
+    const copy = parseEmergencyCopy(readStorage(EMERGENCY_KEY, LEGACY_EMERGENCY_KEY));
+    if (!copy || copy.workspaceId !== workspaceId || !copy.tasks.length) return;
     // The copy is data like any other file: only tasks that pass the same checks as the folder are restored
     const tasks = copy.tasks.flatMap((x): Task[] => {
       try {
