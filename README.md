@@ -63,6 +63,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for the architecture, all scripts, and the 
 - [User guide](docs/user-guide.md): using teamtodo day to day, keyboard shortcuts, backups, and known limitations.
 - [Development guide](DEVELOPMENT.md): setup, architecture, data format, and tests.
 - [Contributing guide](CONTRIBUTING.md): how to propose changes, coding conventions, and the pull request workflow.
+- [Architecture decisions](docs/adr/): why teamtodo is built the way it is.
 - [Code of Conduct](CODE_OF_CONDUCT.md): how we expect everyone to behave.
 - [Security policy](SECURITY.md): how to report vulnerabilities responsibly.
 - [Changelog](CHANGELOG.md): what changed in each release.
