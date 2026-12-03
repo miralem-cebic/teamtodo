@@ -1,7 +1,7 @@
 # Reusable build workflow. Called by ci.yml for pull requests and by release.yml for tags.
 # package: lint, tests, the production build and check:file, then packages dist/ into a zip with a
-# SHA-256 checksum. e2e: the Playwright tests against that zip. Both run in Google Chrome, which
-# ships with ubuntu-latest.
+# SHA-256 checksum and a CycloneDX SBOM. e2e: the Playwright tests against that zip. Both run in
+# Google Chrome, which ships with ubuntu-latest.
 name: Build
 
 on:
@@ -64,6 +64,14 @@ jobs:
           (cd "$APP_DIR" && zip -r -q "$GITHUB_WORKSPACE/release/$ARCHIVE" .)
           (cd release && sha256sum "$ARCHIVE" > "$ARCHIVE.sha256")
           ls -lh release
+
+      # Software bill of materials (baseline rule SEC-002) of the packages bundled into the app.
+      # Dev dependencies are build tools and are not shipped, so they are left out.
+      - name: Create SBOM
+        if: ${{ hashFiles('package.json') != '' }}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm sbom --omit dev --sbom-format cyclonedx > "release/teamtodo-${VERSION}.cdx.json"
 
       - name: Upload package
         uses: actions/upload-artifact@v7
