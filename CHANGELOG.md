@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Building from source needs Node.js 22.13 or newer, but not 23 or 25. `package.json` and the development guide now state the range that the build tools accept, and CI reads its Node version from `.nvmrc` (#55).
+
 ## [0.4.2] - 2026-10-21
 
 ### Changed
