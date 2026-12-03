@@ -135,6 +135,8 @@ teamtodo follows the [engineering baseline](https://github.com/miralem-cebic/eng
 
 Dependabot bumps only the `uses:` ref. The other two must be changed by hand in the same pull request. `tests/unit/engineeringBaseline.test.ts` fails when they differ.
 
+Every third-party action in `.github/workflows/` is pinned to a full commit SHA with its tag in a comment, for example `uses: actions/checkout@<commit> # v7.0.1` (baseline rule SEC-004): a tag can be moved to other code, a commit cannot. Dependabot updates both. Take the commit from `git ls-remote --tags https://github.com/<owner>/<repo> <tag>` (for an annotated tag, the line ending in `^{}`). The same test fails on a third-party `uses:` line without a pin.
+
 To upgrade the baseline:
 
 1. Read the release notes of the new version.
