@@ -1,5 +1,7 @@
 # Reusable build workflow. Called by ci.yml for pull requests and by release.yml for tags.
-# Runs lint, tests and the production build, then packages dist/ into a zip with a SHA-256 checksum.
+# package: lint, tests, the production build and check:file, then packages dist/ into a zip with a
+# SHA-256 checksum. e2e: the Playwright tests against that zip. Both run in Google Chrome, which
+# ships with ubuntu-latest.
 name: Build
 
 on:
@@ -45,6 +47,10 @@ jobs:
           npm test --if-present
           npm run build
 
+      - name: Open the build via file:// in Chrome
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm run check:file
+
       - name: Create package and checksum
         env:
           VERSION: ${{ inputs.version }}
@@ -65,4 +71,49 @@ jobs:
           name: teamtodo-package
           path: release/
           if-no-files-found: error
+          retention-days: 14
+
+  # Tests the zip from the package job, the same file a release attaches and publishes to Pages.
+  e2e:
+    name: e2e
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download package
+        uses: actions/download-artifact@v8
+        with:
+          name: teamtodo-package
+          path: release
+
+      - name: Unpack the package into the app directory
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          ARCHIVE="teamtodo-${VERSION}.zip"
+          (cd release && sha256sum --check "$ARCHIVE.sha256")
+          unzip -q "release/$ARCHIVE" -d "$APP_DIR"
+          test -f "$APP_DIR/index.html"
+
+      - name: Run end-to-end tests
+        run: npx playwright test
+
+      - name: Upload Playwright traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: ignore
           retention-days: 14

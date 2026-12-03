@@ -19,7 +19,9 @@ try {
   process.exit(1);
 }
 const { browser, label } = launched;
-const page = await browser.newPage();
+// Fixed locale, as in playwright.config.ts: the check looks for the English button text, and the
+// app follows the browser language.
+const page = await browser.newPage({ locale: 'en-US' });
 const problems = [];
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`); });
 page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
