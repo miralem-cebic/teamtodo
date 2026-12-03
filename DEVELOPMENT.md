@@ -35,6 +35,7 @@ Chrome blocks module scripts and CORS requests under `file://`. Therefore:
 - `vite.config.ts`: `format: 'iife'`, no code splitting, `base: './'`, `modulePreload: false`.
 - `build/fileProtocol.ts`: a Vite plugin that removes `type="module"` and `crossorigin` from the built `index.html` and loads the script with `defer`. It fails the build if `type="module"` remains.
 - The Hanken Grotesk font (`@fontsource`) is embedded as a `data:` URL in the CSS.
+- Every runtime dependency ends up in the one bundled script. [docs/dependencies.md](docs/dependencies.md) lists each with its reason and the platform alternative considered; a pull request that adds a dependency adds a row there.
 - The same plugin adds a Content Security Policy to the built `index.html` (`CONTENT_SECURITY_POLICY` in `build/fileProtocol.ts`): no network access (`connect-src 'none'`), scripts only from the build. It is not added in `npm run dev`, because the dev server injects inline scripts. `npm run check:file` shows a refused inline script as a console error, which fails the check.
 
 ## Architecture
