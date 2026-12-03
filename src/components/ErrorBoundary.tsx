@@ -25,13 +25,13 @@ function Explode({ name }: { name: string }): never {
  * "Try again" and "Copy diagnostics"; the other parts keep working.
  */
 export class ErrorBoundary extends Component<Props, State> {
-  state: State = { error: null };
+  override state: State = { error: null };
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
+  override componentDidCatch(error: Error, info: ErrorInfo) {
     reportCrash(this.props.name, error);
     console.error(info.componentStack);
   }
@@ -60,7 +60,7 @@ export class ErrorBoundary extends Component<Props, State> {
     }
   };
 
-  render() {
+  override render() {
     if (this.state.error) {
       return (
         <div className="crash" role="alert">
