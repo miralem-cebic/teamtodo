@@ -56,4 +56,5 @@ jobs:
     name: conformance
     uses: miralem-cebic/engineering-baseline/.github/workflows/conformance.yml@a7e3acb3d2adb28d6a42d9c335bd35f2916d0e2c # v0.2.0
     with:
-      strict: false
+      # should rules fail the job too; decision and manual reviews: docs/baseline-review.md
+      strict: true

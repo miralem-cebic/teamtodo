@@ -1,0 +1,96 @@
+# Engineering baseline review
+
+This file records what teamtodo decided for each [engineering baseline](https://github.com/miralem-cebic/engineering-baseline) rule that the checker cannot decide alone: the rules that were deferred when the baseline was adopted (#57), the `manual` rules, and the `strict` setting of the `conformance` job.
+
+- **Reviewed:** 2026-12-03, against baseline 0.2.0 (the results for 0.1.1 are the same, except that GEN-021 is new in 0.2.0), on `main` at `a67410c`.
+- **Status:** proposed. The maintainer confirms it by merging the pull request that adds this file.
+- **Repeat** the manual reviews when `"baseline"` in `baseline.json` changes, or when a change touches the code that a review below names.
+
+## Rules deferred in #57
+
+Every rule is adopted, so `waivers` in `baseline.json` stays empty.
+
+| Rule | Level | Decision | How |
+| --- | --- | --- | --- |
+| PIPE-005 | should | Adopted | The `e2e` job in `build.yml` runs the Playwright tests against the packaged zip (#73). |
+| SEC-004 | proposed | Adopted | Every `uses:` line from another repository names a full commit with its tag in a comment, and a unit test enforces it (#77, #84). |
+| SEC-002 | proposed | Adopted | Each release has a CycloneDX SBOM, `teamtodo-<version>.cdx.json` (#78). |
+| GEN-012 | proposed | Adopted | [`docs/dependencies.md`](dependencies.md) (#83). |
+| TS-008 | proposed | Adopted | `verbatimModuleSyntax` in `tsconfig.json` (#74). |
+| TS-009 | proposed | Adopted | `noImplicitOverride` in `tsconfig.json` (#75). |
+| TS-016 | proposed | Adopted in part | `@typescript-eslint/consistent-type-assertions` forbids `as` on object and array literals in `src` (#76). Forbidding `as` entirely is rejected for now: it found 88 assertions in 26 files, mostly DOM, File System Access and IndexedDB types, generic helpers and branded IDs. The assertions on parsed data are covered by TS-022 below. |
+
+## Manual reviews
+
+| Rule | Level | Result |
+| --- | --- | --- |
+| LOC-008 No network access in the code | must | Met |
+| LOC-006 Browser file APIs live in one module | should | Partly met |
+| LOC-007 Writes survive crashes | should | Met |
+| TS-022 External data is validated at the boundary | should | Met for the data folder, not for browser storage |
+| TDD-004 Every bug fix starts with a failing test | should | Met as a review rule |
+| GEN-020 Vendor and platform modules are preferred | should | Met |
+| TS-023 Failures are values at module boundaries | proposed | Partly met, not extended |
+| REL-005 Performance budgets are checked | proposed | Not adopted |
+| GEN-021 Third-party libraries only behind a project-owned adapter (0.2.0) | proposed | Partly met, not adopted |
+
+### LOC-008: No network access in the code (must)
+
+**Met.** `src/` and `build/` contain no `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, `RTCPeerConnection` or dynamic `import()`, and neither does the built `dist/assets/app.js`. `window.open` is used only for `blob:` URLs of attachments (`src/features/task-panel/Attachments.tsx`). Links in descriptions and comments are `http(s)` links that the user clicks; the code does not request them. The parse worker starts from a `blob:` URL. At run time, the Content Security Policy in `build/fileProtocol.ts` (`connect-src 'none'`) blocks requests anyway.
+
+Possible follow-up: an ESLint `no-restricted-globals` rule for these APIs would make the review machine-checked.
+
+### LOC-006: Browser file APIs live in one module (should)
+
+**Partly met.** `src/data/fs/` holds the repository, the JSON file I/O, permissions and the stored folder handle. One exception: `src/app/session.ts` calls `window.showDirectoryPicker()` in `pickFolder()` and `getDirectoryHandle()` in `findWorkspaceFolder()`. `CLAUDE.md` already states the rule ("Only `src/data/fs/` talks to the File System Access API").
+
+Proposed follow-up: move both calls into `src/data/fs/`, then add an ESLint rule that forbids these APIs outside it.
+
+### LOC-007: Writes survive crashes (should)
+
+**Met.** `src/data/persister.ts` writes the unsaved tasks to `localStorage` (`teamtodo.unsaved.v1`) when the page unloads, when a save fails, and when part of the UI crashes (`saveEmergencyCopy()` in `src/app/session.ts`). After the folder is opened again, `recoverEmergencyCopy()` restores a task only if it passes the same validation as a file (`migrate('task', …)`) and is newer than the copy in the folder. `tests/e2e/crash.spec.ts` checks that the copy is written when the UI crashes. No test covers the restore; a unit test for `recoverEmergencyCopy()` would close that gap.
+
+### TS-022: External data is validated at the boundary (should)
+
+**Met for the data folder.** Files are parsed into `unknown` and then upgraded and validated (`src/data/parse/parseFile.ts`, `src/data/migrations.ts`, `src/data/validate.ts`, `src/data/fs/FsRepository.ts`).
+
+**Not met for browser storage and one helper:**
+
+- `readJson<T>()` in `src/data/fs/jsonFile.ts` returns `JSON.parse(…) as T`. It is exported but not used.
+- Values from `localStorage` are cast after `JSON.parse`: the inbox read state (`src/features/inbox/inbox.ts`), the seen notifications (`src/lib/notifications.ts`), the test-mode folder (`src/data/fs/storageFs.ts`) and the envelope of the emergency copy (`src/app/session.ts`; the tasks inside it are validated). This data comes from the same browser, not from the shared folder, but a malformed value can still throw. For example, `loadInboxRead()` passes `read` to `new Set()` outside its `try` block.
+- `migrate<T>()` returns `as T` with a `T` that the caller chooses. Typing it per file kind would remove those casts.
+
+Proposed follow-up: remove `readJson()`, and validate the `localStorage` values with small type guards.
+
+### TDD-004: Every bug fix starts with a failing test (should)
+
+**Met as a review rule.** `CLAUDE.md` requires it ("A bug fix starts with a test that reproduces the bug"), and the pull request template asks for tests. Squash merges do not show whether a test was red first. Of the five `fix:` commits on `main`, three change a test. `c095d3b` (typed text after accepting a mention) and `80aa1fb` (the `check:file` locale) do not.
+
+Proposal: reviewers check that a fix PR adds a test that fails without the fix, or says why that is not possible.
+
+### GEN-020: Vendor and platform modules are preferred (should)
+
+**Met.** [`docs/dependencies.md`](dependencies.md) records the platform alternative considered for each runtime dependency. Writing it removed two unused packages. A pull request that adds a dependency adds a row there.
+
+### TS-023: Failures are values at module boundaries (proposed)
+
+**Partly met, not extended.** `Result` (`src/data/result.ts`) is used where files are parsed (`src/data/parse/`). `migrate()`, validation and the `Repository` methods throw typed errors (`InvalidFileError`, `InvalidRecordError`). Proposal: keep this split and revisit it when the `Repository` interface changes.
+
+### REL-005: Performance budgets are checked (proposed)
+
+**Not adopted.** `tests/unit/memory.test.ts` checks a memory budget for writing backups and runs in CI. `npm run bench` measures a 10,000-task workspace but only prints the times and does not run in CI. There is no budget for bundle size or start-up time; `dist/assets/app.js` is 553 kB, and Vite warns above 500 kB. Proposal: no budget for now. If one is wanted, the cheapest is a size limit for `app.js` in `npm run check:file`.
+
+### GEN-021: Third-party libraries only behind a project-owned adapter (proposed, new in 0.2.0)
+
+**Partly met, not adopted.** `@dnd-kit/core` is imported only in `src/features/dnd/TaskDnd.tsx`, and `@fontsource/hanken-grotesk` only in `src/styles/fonts.css`. `date-fns` is imported in three modules (`src/lib/dates.ts`, `src/lib/calendar.ts`, `src/i18n/index.ts`), and zustand's `create` in five stores. React is the app framework, which the rule exempts. Proposal: not adopted now. The cheapest step towards it is to import `date-fns` only in `src/lib/dates.ts`.
+
+## Strict mode of the conformance job
+
+**Proposed decision: `strict: true`, from the pull request that adds this file.**
+
+- Until #73, PIPE-005 was the only failing `should` rule. With the `e2e` job, `baseline check --strict` exits with 0 on `main` (baseline 0.2.0); no `should` rule fails, and none is waived.
+- In strict mode, a new `should` failure or an expired waiver turns the `conformance` job red instead of passing unnoticed. `must` rules fail the job in both modes. `proposed`, `manual` and `skip` results never do; the manual rules are covered by this review.
+- `conformance` is not a required status check (see "Engineering baseline" in `CONTRIBUTING.md`), so a red job is visible but does not block a merge. Making it required is a separate decision, best taken after the job has stayed green for a while.
+- To keep the job informational instead, set `strict: false` again; the reviews above stay valid either way.
+
+The nine `skip` results are the `REPO-*` rules: they read the live repository settings and need a token with admin rights. #79 recorded how teamtodo handles them (#54).
