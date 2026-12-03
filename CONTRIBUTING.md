@@ -143,9 +143,9 @@ To upgrade the baseline:
 
 ## Repository settings (maintainers)
 
-These settings live in the GitHub UI and are not stored in the repository. Maintainers should configure them as follows.
+These settings live in the GitHub UI and are not stored in the repository. Maintainers set them by hand, and this list is the reference for them: when a setting changes, change it here and in the UI.
 
-**Branch protection or ruleset for `main`:**
+**Ruleset for `main`** (*Settings → Rules → Rulesets*, not classic branch protection). A ruleset only applies to the branches it targets, so its target must include the default branch.
 
 - Require a pull request before merging, with at least 1 approving review.
 - Dismiss stale approvals when new commits are pushed.
@@ -155,7 +155,7 @@ These settings live in the GitHub UI and are not stored in the repository. Maint
 - Require linear history and allow only squash merges.
 - Block force pushes and deletions.
 
-**Tag ruleset for `v*`:** restrict tag creation to maintainers so that only approved releases are published.
+**Tag ruleset for `v*`** (*Settings → Rules → Rulesets*): restrict tag creation to maintainers so that only approved releases are published.
 
 **Other settings:**
 
@@ -163,6 +163,23 @@ These settings live in the GitHub UI and are not stored in the repository. Maint
 - Enable automatic deletion of head branches after merge.
 - Set the repository description, website (`https://miralem-cebic.github.io/teamtodo/`), and topics.
 - Under *Settings → Pages*, set *Source* to *GitHub Actions*. The release workflow deploys to the `github-pages` environment.
+
+### The baseline's settings script and `REPO-*` rules
+
+Do not run the engineering baseline's `apply-repo-settings.sh` against teamtodo, although the baseline's README suggests it. The script adds classic branch protection to `main` next to the ruleset, and that protection does not match the list above:
+
+- It requires exactly the checks it is given. The README example gives it `verify`, a job that teamtodo's CI does not have, so no pull request could be merged, and the checks listed above would not be required.
+- It requires 0 approvals, and does not dismiss stale approvals, require conversation resolution, or require linear history.
+
+Because `baseline.json` names the repository (`"repo"`), the baseline checker also reads the live settings (rules `REPO-001` to `REPO-009`) when `GITHUB_TOKEN` or `GH_TOKEN` is set. The `conformance` job passes no token, so in CI these rules are skipped. The checker reads classic branch protection only, not rulesets, so `REPO-003`, `REPO-004`, `REPO-005` and `REPO-009` report `main` as unprotected even when a correct ruleset protects it. When they fail, check the ruleset first. This lists the rules that apply to `main`:
+
+```bash
+gh api repos/miralem-cebic/teamtodo/rules/branches/main
+```
+
+If the list contains the rules above, the failures come from the checker's limit. If it is empty, no ruleset targets `main`, and the failures are real.
+
+**Decision: `"repo"` stays in `baseline.json`.** `REPO-001`, `REPO-002` and `REPO-006` to `REPO-008` read settings the checker does understand (merge methods, branch deletion, secret scanning, Dependabot alerts, and the workflow token). All `REPO-*` rules are `proposed`, so they are reported but never fail a run. Removing `"repo"` would hide those five results to silence four. Revisit this when the baseline checker reads rulesets.
 
 ## Questions
 
