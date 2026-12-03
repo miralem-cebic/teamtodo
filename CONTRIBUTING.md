@@ -156,21 +156,20 @@ If `npx` fails with `GitFetcher requires an Arborist constructor` (npm 10), clon
 
 The rule is reported as waived until the end of that day (UTC). After that, it fails again and says that the waiver has expired. A waiver for a rule that passes is reported as no longer needed. Add a waiver in the pull request that needs it, and explain it there.
 
-**Version pin.** The `conformance` job runs the baseline's reusable workflow and checker at the released tag of `"baseline"`. Three places must name the same version:
+**Version pin.** The `conformance` job runs the baseline's reusable workflow at the commit of the release in `"baseline"`, with the tag in a comment. The workflow runs the checker from the same commit, so this one `uses:` line pins the rules too. Two places must name the same version:
 
 - `"baseline"` in `baseline.json`,
-- the `uses:` ref of the `conformance` job,
-- the `baseline-ref` input of the `conformance` job.
+- the tag comment after the `uses:` commit of the `conformance` job.
 
-Dependabot bumps only the `uses:` ref. The other two must be changed by hand in the same pull request. `tests/unit/engineeringBaseline.test.ts` fails when they differ.
+Dependabot bumps only the `uses:` commit and its comment. `baseline.json` must be changed by hand in the same pull request. `tests/unit/engineeringBaseline.test.ts` fails when they differ.
 
-Every third-party action in `.github/workflows/` is pinned to a full commit SHA with its tag in a comment, for example `uses: actions/checkout@<commit> # v7.0.1` (baseline rule SEC-004): a tag can be moved to other code, a commit cannot. Dependabot updates both. Take the commit from `git ls-remote --tags https://github.com/<owner>/<repo> <tag>` (for an annotated tag, the line ending in `^{}`). The same test fails on a third-party `uses:` line without a pin.
+Every action and reusable workflow from another repository in `.github/workflows/` is pinned to a full commit SHA with its tag in a comment, for example `uses: actions/checkout@<commit> # v7.0.1` (baseline rule SEC-004): a tag can be moved to other code, a commit cannot. Dependabot updates both. Take the commit from `git ls-remote --tags https://github.com/<owner>/<repo> <tag>` (for an annotated tag, the line ending in `^{}`). The same test fails on a `uses:` line without a pin.
 
 To upgrade the baseline:
 
 1. Read the release notes of the new version.
 2. Run the checker against it locally: `npx --yes "github:miralem-cebic/engineering-baseline#vX.Y.Z" check`.
-3. Change all three places to `vX.Y.Z` in one pull request, and fix the rules that now fail or add a waiver.
+3. In one pull request, point the `uses:` line of the `conformance` job to the commit of `vX.Y.Z` with `# vX.Y.Z` after it, change `"baseline"` in `baseline.json` to `X.Y.Z`, and fix the rules that now fail or add a waiver.
 
 ## Repository settings (maintainers)
 

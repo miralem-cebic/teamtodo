@@ -3,8 +3,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // The conformance job runs the reusable workflow and the checker of the engineering baseline.
-// Both must name the released version from baseline.json, never a moving branch, so that CI
-// only changes through a teamtodo change (see issue #50).
+// Both must come from the commit of the released version in baseline.json, never from a moving
+// branch or tag, so that CI only changes through a teamtodo change (see issues #50 and #57).
 const ci = readFileSync(resolve('.github/workflows/ci.yml'), 'utf8');
 const baselineJson = readFileSync(resolve('baseline.json'), 'utf8');
 const baseline = /"baseline":\s*"([^"]+)"/.exec(baselineJson)?.[1];
@@ -20,26 +20,23 @@ describe('engineering baseline pin', () => {
     expect(baseline).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
-  it('runs the conformance workflow at the released tag, not at main', () => {
-    const uses = /uses:\s*miralem-cebic\/engineering-baseline\/\.github\/workflows\/conformance\.yml@(\S+)/.exec(
-      ci,
-    )?.[1];
-    expect(uses).toBe(releasedRef);
+  it('runs the conformance workflow at the commit of the released tag, not at main', () => {
+    const pin = /uses:\s*miralem-cebic\/engineering-baseline\/\.github\/workflows\/conformance\.yml@(\S+)\s+#\s*(\S+)/.exec(ci);
+    expect(pin?.[1]).toMatch(/^[0-9a-f]{40}$/);
+    expect(pin?.[2]).toBe(releasedRef);
   });
 
-  it('passes the same released tag to the checker as baseline-ref', () => {
-    const ref = /baseline-ref:\s*(\S+)/.exec(ci)?.[1];
-    expect(ref).toBe(releasedRef);
+  it('runs the checker from the same commit as the workflow (no baseline-ref)', () => {
+    expect(ci).not.toMatch(/baseline-ref:/);
   });
 });
 
 // SEC-004: a tag can be moved to other code, a commit cannot. Dependabot updates the commit and the tag comment together.
-// The baseline's own conformance workflow is pinned to its release tag by the tests above.
 describe('workflow pins', () => {
-  it('pins every third-party action to a full commit SHA with its tag in a comment', () => {
+  it('pins every action and reusable workflow from another repository to a full commit SHA with its tag in a comment', () => {
     const unpinned = workflows.flatMap(({ name, text }) =>
       [...text.matchAll(/^\s*(?:-\s*)?uses:\s*(\S+)(.*)$/gm)]
-        .filter(([, ref = '']) => !ref.startsWith('./') && !ref.startsWith('miralem-cebic/engineering-baseline/'))
+        .filter(([, ref = '']) => !ref.startsWith('./'))
         .filter(([, ref = '', comment = '']) => !/@[0-9a-f]{40}$/.test(ref) || !/^\s+#\s*v\d+(\.\d+)*\s*$/.test(comment))
         .map(([line]) => `${name}: ${line.trim()}`),
     );
