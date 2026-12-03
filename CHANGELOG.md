@@ -6,12 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-03
+
 ### Added
 
 - Each release has a software bill of materials, `teamtodo-<version>.cdx.json` (CycloneDX). It lists the third-party packages bundled into the app and their versions.
 
 ### Changed
 
+- The file format is unchanged, so devices on 0.4.x and 0.5.0 can share the same data folder. zustand is updated to 5.1.
 - Building from source needs Node.js 22.13 or newer, but not 23 or 25. `package.json` and the development guide now state the range that the build tools accept, and CI reads its Node version from `.nvmrc` (#55).
 
 ### Fixed
