@@ -119,7 +119,7 @@ Releases are created by maintainers. A release is published when a version tag i
 The [release workflow](.github/workflows/release.yml) then:
 
 - refuses to release tags that do not point to a commit on `main`,
-- builds the package and its SHA-256 checksum,
+- builds the package, its SHA-256 checksum and a CycloneDX SBOM (`teamtodo-vX.Y.Z.cdx.json`) of the third-party packages bundled into the app,
 - publishes a GitHub release with the changelog section and the generated release notes,
 - publishes the same package to [GitHub Pages](https://miralem-cebic.github.io/teamtodo/), after the release is published.
 
