@@ -123,7 +123,8 @@ export function migrate<T>(kind: FileKind, raw: unknown): T {
       const { items, rejected } = collection(kind, doc);
       const [first] = rejected;
       if (first) throw new InvalidFileError(`${kind}: ${first.message}`);
-      return { schemaVersion: SCHEMA_VERSION, [kind]: items } as T;
+      const file = { schemaVersion: SCHEMA_VERSION, [kind]: items };
+      return file as T;
     }
   }
 }

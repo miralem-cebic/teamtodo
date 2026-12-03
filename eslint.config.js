@@ -19,10 +19,15 @@ export default tseslint.config(
   },
   {
     // Application code: no unchecked assertions and no `any`. Tests keep the looser defaults.
+    // An object literal gets its type from an annotation, not from `as`, so excess and missing properties are reported (TS-016).
     files: ['src/**/*.{ts,tsx}'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/consistent-type-assertions': [
+        'error',
+        { assertionStyle: 'as', objectLiteralTypeAssertions: 'never', arrayLiteralTypeAssertions: 'never' },
+      ],
     },
   },
   {
