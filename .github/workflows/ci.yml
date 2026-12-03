@@ -1,6 +1,7 @@
 # Continuous integration for pull requests and the main branch.
-# The job names below are required status checks for the main branch ruleset,
-# see "Repository settings" in CONTRIBUTING.md.
+# Required status checks for main, as listed under "Repository settings" in CONTRIBUTING.md:
+# pr-title, markdown-lint, build / package, and build / e2e. conformance is deliberately not
+# required, see "Engineering baseline" in CONTRIBUTING.md.
 name: CI
 
 on:

@@ -20,7 +20,7 @@ Before submitting:
 
 ## How has this been tested?
 
-<!-- Describe how you verified the change. Include steps for manual testing where relevant. -->
+<!-- Paste the result of `npm run verify` (it must be green, with zero lint warnings), and describe any manual testing. -->
 
 ## Screenshots
 
@@ -29,7 +29,8 @@ Before submitting:
 ## Checklist
 
 - [ ] My PR title follows Conventional Commits.
-- [ ] I have added or updated tests for my change.
+- [ ] `npm run verify` is green, with zero lint warnings.
+- [ ] I have added or updated tests for my change, and wrote the failing test first.
 - [ ] I have updated the documentation where relevant.
 - [ ] I have added an entry under `## [Unreleased]` in `CHANGELOG.md` for user-facing changes.
 - [ ] Breaking changes are described above and labeled `breaking-change`.

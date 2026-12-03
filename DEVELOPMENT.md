@@ -18,15 +18,25 @@ Tip: the project should not live inside a synced folder such as OneDrive, becaus
 | Script                         | Purpose                                                                                                        |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
 | `npm run dev`                  | Vite development server                                                                                        |
+| `npm run verify`               | Everything a change needs before it is done: typecheck, lint, unit tests, build, and `check:file`              |
 | `npm run build`                | Type check and production build into `dist/`                                                                   |
 | `npm run typecheck`            | TypeScript check only                                                                                          |
-| `npm run lint`                 | ESLint                                                                                                         |
+| `npm run lint`                 | ESLint; any warning fails it (`--max-warnings 0`)                                                              |
 | `npm test`                     | Unit tests (Vitest): data logic, repository, persister, grouping, date parser                                  |
 | `npm run test:e2e`             | Build, then Playwright tests against `dist/index.html` via `file://` in installed Chrome                       |
 | `npm run check:file`           | Build acceptance test: opens `dist/index.html` via `file://` and checks console, secure context, API, and font |
 | `npm run deploy -- "<folder>"` | Copy `dist/` into a target folder (for example OneDrive)                                                       |
 
 Playwright uses the installed Chrome (`channel: 'chrome'`), so no browsers are downloaded. To see the browser window, set `HEADED=1`. `npm run check:file` can use another browser: set `CHROME_PATH` to its executable. The order in which it picks a browser is described in [CLAUDE.md](CLAUDE.md).
+
+## Working agreement
+
+People and AI agents ([CLAUDE.md](CLAUDE.md)) work under the same rules:
+
+- **Test first.** Write the failing test, watch it fail for the right reason, then implement. A bug fix starts with a test that reproduces the bug.
+- **Done means verified.** A change is done when `npm run verify` is green and you have read its output.
+- **Zero lint warnings.** `npm run lint` runs ESLint with `--max-warnings 0`, and `build.yml` runs `npm run lint`, so any warning fails `npm run verify` and the `build / package` check in CI. That includes `react-hooks/exhaustive-deps`, which is configured as `warn`, and warnings that a Dependabot update of ESLint or one of its plugins starts to report.
+- **Record decisions.** Significant decisions and their reasons are recorded as ADRs in [`docs/adr/`](docs/adr/), see "Coding guidelines" in [CONTRIBUTING.md](CONTRIBUTING.md). The engineering baseline that CI checks (`baseline.json`) is explained under "Engineering baseline" there.
 
 ## Building for `file://`
 

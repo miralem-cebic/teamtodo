@@ -61,19 +61,21 @@ Examples:
 
 ## Coding guidelines
 
-Set up the project and run the same checks as CI before you push (see [DEVELOPMENT.md](DEVELOPMENT.md) for details):
+Set up the project once, then run `npm run verify` before you push (see [DEVELOPMENT.md](DEVELOPMENT.md) for details):
 
 ```bash
 npm ci
-npm run lint
-npm test
-npm run build
+npm run verify
 ```
 
+`npm run verify` runs the typecheck, lint, unit tests, the production build, and `npm run check:file`, which opens the build via `file://` in a browser. A change is done when `npm run verify` is green and you have read its output. People and AI agents work under the same rules ([CLAUDE.md](CLAUDE.md)).
+
+- **Test first.** Write the failing test, watch it fail for the right reason, then implement. A bug fix starts with a test that reproduces the bug.
+- **Zero lint warnings.** ESLint runs with `--max-warnings 0`, so a warning fails `npm run lint`, `npm run verify`, and the `build / package` check in CI. That includes `react-hooks/exhaustive-deps`, which is configured as `warn`, and new warnings after a Dependabot update of ESLint or one of its plugins.
 - Keep changes small and focused. Avoid unrelated refactoring in the same pull request.
 - Match the style of the surrounding code and existing naming conventions.
-- Add or update tests for behavior you change.
 - Update the documentation when behavior changes.
+- **Record significant decisions** as an ADR (architecture decision record) in [`docs/adr/`](docs/adr/). Use the next number and the sections Status, Date, Context, Decision, and Consequences, and keep it under one page. Accepted ADRs are not edited: a new ADR supersedes an old one and links to it. In Claude Code, `/add-adr <title>` creates the file.
 - Do not commit generated files, secrets, or local configuration. The `.gitignore` covers the common cases.
 - Editor settings are shared via [`.editorconfig`](.editorconfig).
 - Code, comments, log messages and tests are in English. The user interface is available in five languages (`src/i18n/messages.ts`); every new text needs all five.
@@ -83,8 +85,8 @@ npm run build
 Before requesting a review, make sure that:
 
 - [ ] The PR title follows Conventional Commits.
-- [ ] Tests pass locally and in CI.
-- [ ] New behavior is covered by tests.
+- [ ] `npm run verify` is green locally, with zero lint warnings, and CI is green.
+- [ ] New behavior is covered by tests, written before the change.
 - [ ] Documentation and the changelog are updated where relevant (`## [Unreleased]` in `CHANGELOG.md`).
 - [ ] Breaking changes are called out in the description.
 
@@ -127,7 +129,34 @@ Tags containing a hyphen (for example `v1.2.0-rc.1`) are published as pre-releas
 
 ## Engineering baseline
 
-teamtodo follows the [engineering baseline](https://github.com/miralem-cebic/engineering-baseline) at the version in [`baseline.json`](baseline.json). The `conformance` job in [`ci.yml`](.github/workflows/ci.yml) runs the baseline's reusable workflow and checker at that released tag. Three places must name the same version:
+teamtodo follows the [engineering baseline](https://github.com/miralem-cebic/engineering-baseline), a set of machine-checked rules for several projects. [`baseline.json`](baseline.json) says which rules apply:
+
+- `baseline`: the released baseline version that teamtodo is checked against.
+- `ecosystems` and `topology`: the profile that selects the rules, here `typescript` and `react` with the topology `local-only`.
+- `repo`: the repository whose live settings the `REPO-*` rules read, only when `GITHUB_TOKEN` or `GH_TOKEN` is set.
+- `waivers`: rules that teamtodo does not meet yet (see below).
+
+Each rule has a level. A failed `must` rule fails the check, a `should` rule fails it only in strict mode (`--strict`), and a `proposed` rule is only reported. The rules are listed in the baseline's [`rules/generated`](https://github.com/miralem-cebic/engineering-baseline/blob/main/rules/generated/README.md).
+
+The `conformance` job in [`ci.yml`](.github/workflows/ci.yml) runs the checker on every pull request and push to `main`. Its `strict` input decides whether `should` rules fail the job. It is not a required status check, so a red `conformance` job does not block merging. Fix the failing rule or add a waiver in a follow-up pull request.
+
+To run the check locally, after `npm ci`, use the version from `baseline.json`:
+
+```bash
+npx --yes "github:miralem-cebic/engineering-baseline#vX.Y.Z" check
+```
+
+If `npx` fails with `GitFetcher requires an Arborist constructor` (npm 10), clone the tag and run the checker from the project root instead: `git clone --branch vX.Y.Z https://github.com/miralem-cebic/engineering-baseline <dir>`, then `node <dir>/bin/baseline.js check`.
+
+**Waivers.** A rule that teamtodo cannot meet yet gets an entry in `waivers` with the rule ID, a reason, and an expiry date:
+
+```json
+"waivers": [{ "rule": "XXX-000", "reason": "Why it is not met yet, with a link to the issue", "expires": "YYYY-MM-DD" }]
+```
+
+The rule is reported as waived until the end of that day (UTC). After that, it fails again and says that the waiver has expired. A waiver for a rule that passes is reported as no longer needed. Add a waiver in the pull request that needs it, and explain it there.
+
+**Version pin.** The `conformance` job runs the baseline's reusable workflow and checker at the released tag of `"baseline"`. Three places must name the same version:
 
 - `"baseline"` in `baseline.json`,
 - the `uses:` ref of the `conformance` job,
