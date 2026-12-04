@@ -8,6 +8,7 @@ import { ensureReadWrite } from '../data/fs/permission';
 import { checkSupport } from '../data/fs/support';
 import { EMERGENCY_KEY, LEGACY_EMERGENCY_KEY, parseEmergencyCopy, Persister } from '../data/persister';
 import { dailyBackup, purge, restoreBackup } from '../data/maintenance';
+import { mergeTask, sameJson } from '../data/merge';
 import { migrate } from '../data/migrations';
 import { SyncEngine } from '../data/sync';
 import { classifyError, type LoadResult } from '../data/repository';
@@ -234,7 +235,7 @@ async function load() {
 }
 
 /** Restore unsaved changes from an earlier session (the folder was not reachable then) */
-function recoverEmergencyCopy(workspaceId: ID) {
+export function recoverEmergencyCopy(workspaceId: ID) {
   try {
     const copy = parseEmergencyCopy(readStorage(EMERGENCY_KEY, LEGACY_EMERGENCY_KEY));
     if (!copy || copy.workspaceId !== workspaceId || !copy.tasks.length) return;
@@ -246,11 +247,14 @@ function recoverEmergencyCopy(workspaceId: ID) {
         return [];
       }
     });
-    const newest = (t: Task) => Object.values(t.fieldUpdatedAt).sort().pop() ?? t.createdAt;
+    // Merged field by field like a change from another device, so a newer value in the folder wins over an
+    // older one in the copy and the reverse, and unsaved comments are kept (comparing whole tasks lost them)
     const cur = useApp.getState().tasks;
-    const take = tasks.filter((t) => {
+    const take = tasks.flatMap((t): Task[] => {
       const old = cur[t.id];
-      return !old || newest(t) > newest(old);
+      if (!old) return [t];
+      const merged = mergeTask(old, t);
+      return sameJson(merged, old) ? [] : [merged];
     });
     if (!take.length) return;
     touchTasks(take.map((t) => t.id));
