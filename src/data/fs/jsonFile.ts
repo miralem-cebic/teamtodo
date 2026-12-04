@@ -1,20 +1,3 @@
-export interface JsonRead<T> {
-  data: T;
-  lastModified: number;
-}
-
-export async function readJson<T>(dir: FileSystemDirectoryHandle, name: string): Promise<JsonRead<T> | null> {
-  let fh: FileSystemFileHandle;
-  try {
-    fh = await dir.getFileHandle(name);
-  } catch (e) {
-    if (e instanceof DOMException && e.name === 'NotFoundError') return null;
-    throw e;
-  }
-  const file = await fh.getFile();
-  return { data: JSON.parse(await file.text()) as T, lastModified: file.lastModified };
-}
-
 const BATCH_CHARS = 1 << 20;
 
 /**

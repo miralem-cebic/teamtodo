@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import type { ID, ISODateTime, TaskState, User } from '../../data/types';
 import { activityText } from '../../lib/activityText';
 import { t } from '../../i18n';
-import { readStorage } from '../../lib/storage';
+import { isRecord, parseStored, readStorage, stringItems } from '../../lib/storage';
 
 // Inbox: derived from activity and comments, not stored.
 // Read status per browser and person, in localStorage.
@@ -59,15 +59,11 @@ export const useInboxRead = create<ReadState>()(() => ({ key: '', readBefore: ''
 
 export function loadInboxRead(workspaceId: string, meId: string) {
   const key = keyFor(workspaceId, meId);
-  let readBefore = '';
-  let read: string[] = [];
-  try {
-    const raw = readStorage(key, legacyKeyFor(workspaceId, meId));
-    if (raw) ({ readBefore = '', read = [] } = JSON.parse(raw) as { readBefore?: string; read?: string[] });
-  } catch {
-    /* ignore */
-  }
-  useInboxRead.setState({ key, readBefore, read: new Set(read) });
+  // A malformed value counts as "nothing read"; the inbox must still open
+  const stored = parseStored(readStorage(key, legacyKeyFor(workspaceId, meId)));
+  const data = isRecord(stored) ? stored : {};
+  const readBefore = typeof data['readBefore'] === 'string' ? data['readBefore'] : '';
+  useInboxRead.setState({ key, readBefore, read: new Set(stringItems(data['read'])) });
 }
 
 function persist() {

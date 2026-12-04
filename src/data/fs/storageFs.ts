@@ -1,3 +1,5 @@
+import { isRecord, parseStored } from '../../lib/storage';
+
 // Stand-in for a folder, based on Web Storage (localStorage).
 // For end-to-end tests only (?e2e): two browser windows of the same profile share
 // localStorage and therefore this "folder". This makes multi-user sync testable.
@@ -13,6 +15,15 @@ interface Entry {
 }
 
 const join = (a: string, b: string) => (a ? `${a}/${b}` : b);
+
+/** A stored entry, or undefined when the value is missing or damaged */
+function entryOf(raw: string | null): Entry | undefined {
+  const v = parseStored(raw);
+  if (!isRecord(v)) return undefined;
+  const { c, m, b, t } = v;
+  if (typeof c !== 'string' || typeof m !== 'number' || (b !== undefined && typeof b !== 'boolean') || (t !== undefined && typeof t !== 'string')) return undefined;
+  return { c, m, ...(b === undefined ? {} : { b }), ...(t === undefined ? {} : { t }) };
+}
 
 function dataUrlToBlob(url: string, type?: string): Blob {
   const [, b64 = ''] = url.split(',');
@@ -42,7 +53,10 @@ class StorageFile {
   private read(): Entry {
     const raw = this.s.getItem(this.key);
     if (!raw) throw new DOMException(`${this.name} not found`, 'NotFoundError');
-    return JSON.parse(raw) as Entry;
+    const entry = entryOf(raw);
+    // the same error a real folder gives for a file that cannot be read
+    if (!entry) throw new DOMException(`${this.name} is damaged`, 'NotReadableError');
+    return entry;
   }
 
   async getFile() {
@@ -58,8 +72,8 @@ class StorageFile {
         parts.push(d);
       },
       close: async () => {
-        const prev = this.s.getItem(this.key);
-        const m = Math.max(Date.now(), prev ? (JSON.parse(prev) as Entry).m + 1 : 0);
+        const prev = entryOf(this.s.getItem(this.key));
+        const m = Math.max(Date.now(), prev ? prev.m + 1 : 0);
         const binary = parts.some((p) => typeof p !== 'string');
         const type = parts.find((p): p is Blob => typeof p !== 'string')?.type;
         const entry: Entry = binary ? { c: await blobToDataUrl(new Blob(parts)), m, b: true, ...(type ? { t: type } : {}) } : { c: parts.join(''), m };

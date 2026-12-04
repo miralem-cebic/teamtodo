@@ -6,6 +6,7 @@ import { integrateProjects, integrateUsers, integrateWrittenTask } from './sync'
 import type { TaskId } from './ids';
 import type { TaskState } from './types';
 import type { Snapshot } from './types';
+import { isRecord, parseStored } from '../lib/storage';
 
 // Watches the app state and writes changed entities to storage in batches (debounced).
 // Objects that come from storage or were already written are kept in `clean`
@@ -16,6 +17,20 @@ export const DEBOUNCE_MS = 400;
 export const SWEEP_MS = 10_000;
 export const EMERGENCY_KEY = 'teamtodo.unsaved.v1';
 export const LEGACY_EMERGENCY_KEY = 'teamaufgaben.unsaved.v1'; // before the rename to teamtodo
+
+/** What `writeEmergencyCopy()` stored. The tasks are still unchecked: they are validated like files before use. */
+export interface EmergencyCopy {
+  workspaceId: string;
+  tasks: unknown[];
+}
+
+/** The stored emergency copy, or null when there is none or it is malformed */
+export function parseEmergencyCopy(raw: string | null): EmergencyCopy | null {
+  const v = parseStored(raw);
+  if (!isRecord(v)) return null;
+  const { workspaceId, tasks } = v;
+  return typeof workspaceId === 'string' && Array.isArray(tasks) ? { workspaceId, tasks } : null;
+}
 
 type Job = () => Promise<Result<void, StorageError>>;
 
