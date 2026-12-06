@@ -133,12 +133,12 @@ teamtodo follows the [engineering baseline](https://github.com/miralem-cebic/eng
 
 - `baseline`: the released baseline version that teamtodo is checked against.
 - `ecosystems` and `topology`: the profile that selects the rules, here `typescript` and `react` with the topology `local-only`.
-- `repo`: the repository whose live settings the `REPO-*` rules read, only when `GITHUB_TOKEN` or `GH_TOKEN` is set.
-- `waivers`: rules that teamtodo does not meet yet (see below).
+- `repo` is not set, so the `REPO-*` rules are skipped (see "The baseline's settings script and `REPO-*` rules" below).
+- `waivers`: must stay empty (see below).
 
-Each rule has a level. A failed `must` rule fails the check, a `should` rule fails it only in strict mode (`--strict`), and a `proposed` rule is only reported. The rules are listed in the baseline's [`rules/generated`](https://github.com/miralem-cebic/engineering-baseline/blob/main/rules/generated/README.md).
+Each rule has a level. A failed `must` rule fails the check, a `should` rule fails it only in strict mode (`--strict`), and a `proposed` rule is only reported. A rule that applies but cannot be evaluated (for example ESLint without installed dependencies) is reported as `error` (⚠) and fails the check like a failed rule of the same level. Since baseline 0.6.0, every rule that the checker measures automatically is `must`. The `should` and `proposed` rules left for teamtodo are `manual` (reviewed by a person) or `REPO-*`. The rules are listed in the baseline's [`rules/generated`](https://github.com/miralem-cebic/engineering-baseline/blob/main/rules/generated/README.md).
 
-The `conformance` job in [`ci.yml`](.github/workflows/ci.yml) runs the checker on every pull request and push to `main`. Its `strict` input decides whether `should` rules fail the job. It is not a required status check, so a red `conformance` job does not block merging. Fix the failing rule or add a waiver in a follow-up pull request.
+The `conformance` job in [`ci.yml`](.github/workflows/ci.yml) runs the checker on every pull request and push to `main`. Its `strict` input decides whether `should` rules fail the job. It is not a required status check, so a red `conformance` job does not block merging. Fix the failing rule in a follow-up pull request.
 
 To run the check locally, after `npm ci`, use the version from `baseline.json`:
 
@@ -148,13 +148,7 @@ npx --yes "github:miralem-cebic/engineering-baseline#vX.Y.Z" check
 
 If `npx` fails with `GitFetcher requires an Arborist constructor` (npm 10), clone the tag and run the checker from the project root instead: `git clone --branch vX.Y.Z https://github.com/miralem-cebic/engineering-baseline <dir>`, then `node <dir>/bin/baseline.js check`.
 
-**Waivers.** A rule that teamtodo cannot meet yet gets an entry in `waivers` with the rule ID, a reason, and an expiry date:
-
-```json
-"waivers": [{ "rule": "XXX-000", "reason": "Why it is not met yet, with a link to the issue", "expires": "YYYY-MM-DD" }]
-```
-
-The rule is reported as waived until the end of that day (UTC). After that, it fails again and says that the waiver has expired. A waiver for a rule that passes is reported as no longer needed. Add a waiver in the pull request that needs it, and explain it there.
+**No waivers.** Baseline 0.6.0 removed waivers ([ADR 11 of the baseline](https://github.com/miralem-cebic/engineering-baseline/blob/main/docs/adr/0011-measured-rules-are-must.md)). A non-empty `waivers` list is a configuration error (exit code 2), so the `conformance` job fails. An empty list is accepted. If teamtodo cannot meet a rule of a new baseline version yet, stay on the pinned version until it can. A rule that is wrong for teamtodo is fixed in the baseline, not waived here.
 
 **Version pin.** The `conformance` job runs the baseline's reusable workflow at the commit of the release in `"baseline"`, with the tag in a comment. The workflow runs the checker from the same commit, so this one `uses:` line pins the rules too. Two places must name the same version:
 
@@ -167,9 +161,9 @@ Every action and reusable workflow from another repository in `.github/workflows
 
 To upgrade the baseline:
 
-1. Read the release notes of the new version.
+1. Read the release notes of the new version. The baseline's `docs/conformance.md` lists what each project of the fleet, teamtodo included, needs for that version.
 2. Run the checker against it locally: `npx --yes "github:miralem-cebic/engineering-baseline#vX.Y.Z" check`.
-3. In one pull request, point the `uses:` line of the `conformance` job to the commit of `vX.Y.Z` with `# vX.Y.Z` after it, change `"baseline"` in `baseline.json` to `X.Y.Z`, and fix the rules that now fail or add a waiver.
+3. In one pull request, point the `uses:` line of the `conformance` job to the commit of `vX.Y.Z` with `# vX.Y.Z` after it, change `"baseline"` in `baseline.json` to `X.Y.Z`, and fix the rules that now fail. If a `must` rule cannot be fixed yet, do not upgrade.
 
 Decisions on single rules, the reviews of the `manual` rules and the reason for `strict: true` are recorded in [`docs/baseline-review.md`](docs/baseline-review.md). Repeat the manual reviews there when you upgrade the baseline.
 
@@ -203,15 +197,15 @@ Do not run the engineering baseline's `apply-repo-settings.sh` against teamtodo,
 - It requires exactly the checks it is given. The README example gives it `verify`, a job that teamtodo's CI does not have, so no pull request could be merged, and the checks listed above would not be required.
 - It requires 0 approvals, and does not dismiss stale approvals, require conversation resolution, or require linear history.
 
-Because `baseline.json` names the repository (`"repo"`), the baseline checker also reads the live settings (rules `REPO-001` to `REPO-009`) when `GITHUB_TOKEN` or `GH_TOKEN` is set. The `conformance` job passes no token, so in CI these rules are skipped. The checker reads classic branch protection only, not rulesets, so `REPO-003`, `REPO-004`, `REPO-005` and `REPO-009` report `main` as unprotected even when a correct ruleset protects it. When they fail, check the ruleset first. This lists the rules that apply to `main`:
+The rules `REPO-001` to `REPO-009` read the live repository settings. The checker reads them only when `baseline.json` names the repository in `"repo"`, and it needs `GITHUB_TOKEN` or `GH_TOKEN` with admin rights for them.
+
+**Decision: `baseline.json` names no `"repo"`, so these rules are skipped.** The `conformance` job passes no token, so with `"repo"` set, every CI run since baseline 0.5.0 reported all nine as `⚠ could not be evaluated`. Even with a token, the checker reads classic branch protection only, not rulesets, so `REPO-003`, `REPO-004`, `REPO-005` and `REPO-009` would report `main` as unprotected although the ruleset protects it. All `REPO-*` rules are `proposed`, so they never failed a run either way. The settings are checked against the list above instead. This lists the rules that apply to `main`:
 
 ```bash
 gh api repos/miralem-cebic/teamtodo/rules/branches/main
 ```
 
-If the list contains the rules above, the failures come from the checker's limit. If it is empty, no ruleset targets `main`, and the failures are real.
-
-**Decision: `"repo"` stays in `baseline.json`.** `REPO-001`, `REPO-002` and `REPO-006` to `REPO-008` read settings the checker does understand (merge methods, branch deletion, secret scanning, Dependabot alerts, and the workflow token). All `REPO-*` rules are `proposed`, so they are reported but never fail a run. Removing `"repo"` would hide those five results to silence four. Revisit this when the baseline checker reads rulesets.
+If it is empty, no ruleset targets `main`. To run the `REPO-*` rules once locally, add `"repo": "miralem-cebic/teamtodo"` to `baseline.json` without committing it, and run the checker with a token. Revisit this when the baseline checker reads rulesets.
 
 ## Questions
 

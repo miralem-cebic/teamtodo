@@ -54,7 +54,7 @@ jobs:
   # same commit. Upgrade steps: see "Engineering baseline" in CONTRIBUTING.md.
   conformance:
     name: conformance
-    uses: miralem-cebic/engineering-baseline/.github/workflows/conformance.yml@a7e3acb3d2adb28d6a42d9c335bd35f2916d0e2c # v0.2.0
+    uses: miralem-cebic/engineering-baseline/.github/workflows/conformance.yml@54e2ab0898b8c10c7f460f6d43a58f68dd013397 # v0.6.0
     with:
       # should rules fail the job too; decision and manual reviews: docs/baseline-review.md
       strict: true
