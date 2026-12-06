@@ -133,7 +133,7 @@ teamtodo follows the [engineering baseline](https://github.com/miralem-cebic/eng
 
 - `baseline`: the released baseline version that teamtodo is checked against.
 - `ecosystems` and `topology`: the profile that selects the rules, here `typescript` and `react` with the topology `local-only`.
-- `repo`: the repository whose live settings the `REPO-*` rules read, only when `GITHUB_TOKEN` or `GH_TOKEN` is set.
+- `repo` is not set, so the `REPO-*` rules are skipped (see "The baseline's settings script and `REPO-*` rules" below).
 - `waivers`: must stay empty (see below).
 
 Each rule has a level. A failed `must` rule fails the check, a `should` rule fails it only in strict mode (`--strict`), and a `proposed` rule is only reported. A rule that applies but cannot be evaluated (for example ESLint without installed dependencies) is reported as `error` (⚠) and fails the check like a failed rule of the same level. Since baseline 0.6.0, every rule that the checker measures automatically is `must`. The `should` and `proposed` rules left for teamtodo are `manual` (reviewed by a person) or `REPO-*`. The rules are listed in the baseline's [`rules/generated`](https://github.com/miralem-cebic/engineering-baseline/blob/main/rules/generated/README.md).
@@ -197,15 +197,15 @@ Do not run the engineering baseline's `apply-repo-settings.sh` against teamtodo,
 - It requires exactly the checks it is given. The README example gives it `verify`, a job that teamtodo's CI does not have, so no pull request could be merged, and the checks listed above would not be required.
 - It requires 0 approvals, and does not dismiss stale approvals, require conversation resolution, or require linear history.
 
-Because `baseline.json` names the repository (`"repo"`), the baseline checker also reads the live settings (rules `REPO-001` to `REPO-009`) when `GITHUB_TOKEN` or `GH_TOKEN` is set. The `conformance` job passes no token, so in CI these rules cannot be evaluated: since baseline 0.5.0 the job reports them as `⚠ could not be evaluated` (`error`) instead of skipping them. They are `proposed`, so this does not fail the job. The checker reads classic branch protection only, not rulesets, so `REPO-003`, `REPO-004`, `REPO-005` and `REPO-009` report `main` as unprotected even when a correct ruleset protects it. When they fail, check the ruleset first. This lists the rules that apply to `main`:
+The rules `REPO-001` to `REPO-009` read the live repository settings. The checker reads them only when `baseline.json` names the repository in `"repo"`, and it needs `GITHUB_TOKEN` or `GH_TOKEN` with admin rights for them.
+
+**Decision: `baseline.json` names no `"repo"`, so these rules are skipped.** The `conformance` job passes no token, so with `"repo"` set, every CI run since baseline 0.5.0 reported all nine as `⚠ could not be evaluated`. Even with a token, the checker reads classic branch protection only, not rulesets, so `REPO-003`, `REPO-004`, `REPO-005` and `REPO-009` would report `main` as unprotected although the ruleset protects it. All `REPO-*` rules are `proposed`, so they never failed a run either way. The settings are checked against the list above instead. This lists the rules that apply to `main`:
 
 ```bash
 gh api repos/miralem-cebic/teamtodo/rules/branches/main
 ```
 
-If the list contains the rules above, the failures come from the checker's limit. If it is empty, no ruleset targets `main`, and the failures are real.
-
-**Decision: `"repo"` stays in `baseline.json`.** `REPO-001`, `REPO-002` and `REPO-006` to `REPO-008` read settings the checker does understand (merge methods, branch deletion, secret scanning, Dependabot alerts, and the workflow token). All `REPO-*` rules are `proposed`, so they are reported but never fail a run. Removing `"repo"` would hide those five results to silence four. Revisit this when the baseline checker reads rulesets.
+If it is empty, no ruleset targets `main`. To run the `REPO-*` rules once locally, add `"repo": "miralem-cebic/teamtodo"` to `baseline.json` without committing it, and run the checker with a token. Revisit this when the baseline checker reads rulesets.
 
 ## Questions
 

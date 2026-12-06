@@ -10,7 +10,7 @@ This file records what teamtodo decided for each [engineering baseline](https://
 
 Checked on 2026-12-06 with the checker of `v0.6.0` (`54e2ab0`) on `main` at `83ce978`, after `npm ci --ignore-scripts` and without a token, as the `conformance` job runs it: `baseline check --strict` exits with 0.
 
-- **Result:** 60 `must` rules pass and none fails. 9 rules are `manual` (reviewed below), and the 9 `REPO-*` rules cannot be evaluated without a token (see the last section).
+- **Result:** 60 `must` rules pass and none fails. 9 rules are `manual` (reviewed below), and the 9 `REPO-*` rules are skipped because `baseline.json` no longer names the repository (see the last section).
 - **Rules:** the profile selects the same 78 rules as in 0.2.0; 0.6.0 adds none for `typescript` + `react` + `local-only` and removes none. 39 of them are `must` now: 30 were `should` (AI-002 to AI-006, GEN-001, GEN-005 to GEN-010, LOC-005, PIPE-001 to PIPE-005, REL-004, SEC-001, SEC-003, TDD-003, TS-003 to TS-005, TS-007, TS-013 to TS-015, TS-020) and 9 were `proposed` (AI-007, AI-008, GEN-012, SEC-002, SEC-004, TDD-002, TS-008, TS-009, TS-016). All of them passed before.
 - **Waivers** are removed in 0.6.0. A non-empty `waivers` list is a configuration error; teamtodo's list is empty, which is still accepted.
 - **Manual rules:** their levels and texts are the same as in 0.2.0. The repeated reviews found no change in their results:
@@ -112,4 +112,4 @@ Proposal: reviewers check that a fix PR adds a test that fails without the fix, 
 - `conformance` is not a required status check (see "Engineering baseline" in `CONTRIBUTING.md`), so a red job is visible but does not block a merge. Making it required is a separate decision, best taken after the job has stayed green for a while.
 - To keep the job informational instead, set `strict: false` again; the reviews above stay valid either way.
 
-The nine `REPO-*` rules read the live repository settings and need a token with admin rights. The `conformance` job passes none, so since 0.5.0 they are reported as `error` (⚠ could not be evaluated) instead of `skip`. They are `proposed`, so the job stays green. #79 recorded how teamtodo handles them (#54).
+The nine `REPO-*` rules read the live repository settings and need a token with admin rights. The `conformance` job passes none, so since 0.5.0 they were reported as `error` (⚠ could not be evaluated) on every run instead of `skip`. With the upgrade to 0.6.0, `"repo"` was removed from `baseline.json`, so they are skipped; the settings are checked against the list in `CONTRIBUTING.md` instead ("The baseline's settings script and `REPO-*` rules"). They are `proposed`, so they never failed the job. #79 recorded how teamtodo handled them before (#54).
