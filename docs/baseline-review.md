@@ -2,13 +2,30 @@
 
 This file records what teamtodo decided for each [engineering baseline](https://github.com/miralem-cebic/engineering-baseline) rule that the checker cannot decide alone: the rules that were deferred when the baseline was adopted (#57), the `manual` rules, and the `strict` setting of the `conformance` job.
 
-- **Reviewed:** 2026-12-03, against baseline 0.2.0 (the results for 0.1.1 are the same, except that GEN-021 is new in 0.2.0), on `main` at `a67410c`.
-- **Status:** proposed. The maintainer confirms it by merging the pull request that adds this file.
+- **Reviewed:** 2026-12-03, against baseline 0.2.0 (the results for 0.1.1 are the same, except that GEN-021 is new in 0.2.0), on `main` at `a67410c`. Repeated on 2026-12-06 against baseline 0.6.0 on `main` at `83ce978`, see [Baseline 0.6.0](#baseline-060).
+- **Status:** the review for 0.2.0 was accepted with #85. The repeat for 0.6.0 is proposed until the pull request that upgrades the baseline is merged.
 - **Repeat** the manual reviews when `"baseline"` in `baseline.json` changes, or when a change touches the code that a review below names.
+
+## Baseline 0.6.0
+
+Checked on 2026-12-06 with the checker of `v0.6.0` (`54e2ab0`) on `main` at `83ce978`, after `npm ci --ignore-scripts` and without a token, as the `conformance` job runs it: `baseline check --strict` exits with 0.
+
+- **Result:** 60 `must` rules pass and none fails. 9 rules are `manual` (reviewed below), and the 9 `REPO-*` rules cannot be evaluated without a token (see the last section).
+- **Rules:** the profile selects the same 78 rules as in 0.2.0; 0.6.0 adds none for `typescript` + `react` + `local-only` and removes none. 39 of them are `must` now: 30 were `should` (AI-002 to AI-006, GEN-001, GEN-005 to GEN-010, LOC-005, PIPE-001 to PIPE-005, REL-004, SEC-001, SEC-003, TDD-003, TS-003 to TS-005, TS-007, TS-013 to TS-015, TS-020) and 9 were `proposed` (AI-007, AI-008, GEN-012, SEC-002, SEC-004, TDD-002, TS-008, TS-009, TS-016). All of them passed before.
+- **Waivers** are removed in 0.6.0. A non-empty `waivers` list is a configuration error; teamtodo's list is empty, which is still accepted.
+- **Manual rules:** their levels and texts are the same as in 0.2.0. The repeated reviews found no change in their results:
+  - LOC-008: `src/`, `build/` and the built `dist/assets/app.js` still contain none of the network APIs listed below, and no dynamic `import()`.
+  - LOC-006 and GEN-021: the same exceptions as before (`src/app/session.ts`; `date-fns` in three modules, zustand in five).
+  - LOC-007 and TS-022: unchanged since the fixes in 0.5.0; the two open TS-022 items are still open.
+  - TDD-004: the two fix pull requests since the first review add a test that reproduces the bug (see below).
+  - GEN-020: [`docs/dependencies.md`](dependencies.md) still lists exactly the packages in `package.json`.
+  - TS-023 and REL-005: unchanged; `app.js` is 554.6 kB.
+
+The baseline's own measurement (`docs/conformance.md` in `v0.6.0`) comes to the same result for teamtodo: 0 failing `must` rules.
 
 ## Rules deferred in #57
 
-Every rule is adopted, so `waivers` in `baseline.json` stays empty.
+Every rule is adopted, so `waivers` in `baseline.json` stays empty; since 0.6.0 it has to. The Level column shows the level when the rule was deferred. Since 0.6.0 all seven are `must`, and all pass. For TS-016 the checker checks that `@typescript-eslint/consistent-type-assertions` is on, so the partial adoption below meets it.
 
 | Rule | Level | Decision | How |
 | --- | --- | --- | --- |
@@ -65,7 +82,7 @@ The first review found no test for the restore. `tests/unit/emergencyCopy.test.t
 
 ### TDD-004: Every bug fix starts with a failing test (should)
 
-**Met as a review rule.** `CLAUDE.md` requires it ("A bug fix starts with a test that reproduces the bug"), and the pull request template asks for tests. Squash merges do not show whether a test was red first. Of the five `fix:` commits on `main`, three change a test. `c095d3b` (typed text after accepting a mention) and `80aa1fb` (the `check:file` locale) do not.
+**Met as a review rule.** `CLAUDE.md` requires it ("A bug fix starts with a test that reproduces the bug"), and the pull request template asks for tests. The history does not show whether a test was red first: a `fix:` commit holds the test and the fix together. Of the five `fix:` commits on `main` at the first review, three change a test. `c095d3b` (typed text after accepting a mention) and `80aa1fb` (the `check:file` locale) do not. Since then, two fix pull requests were merged, #86 (TS-022) and #87 (LOC-007); both add a test that reproduces the bug (`tests/unit/browserStorage.test.ts`, `tests/unit/emergencyCopy.test.ts`).
 
 Proposal: reviewers check that a fix PR adds a test that fails without the fix, or says why that is not possible.
 
@@ -79,7 +96,7 @@ Proposal: reviewers check that a fix PR adds a test that fails without the fix, 
 
 ### REL-005: Performance budgets are checked (proposed)
 
-**Not adopted.** `tests/unit/memory.test.ts` checks a memory budget for writing backups and runs in CI. `npm run bench` measures a 10,000-task workspace but only prints the times and does not run in CI. There is no budget for bundle size or start-up time; `dist/assets/app.js` is 553 kB, and Vite warns above 500 kB. Proposal: no budget for now. If one is wanted, the cheapest is a size limit for `app.js` in `npm run check:file`.
+**Not adopted.** `tests/unit/memory.test.ts` checks a memory budget for writing backups and runs in CI. `npm run bench` measures a 10,000-task workspace but only prints the times and does not run in CI. There is no budget for bundle size or start-up time; `dist/assets/app.js` is 554.6 kB (553 kB at the first review), and Vite warns above 500 kB. Proposal: no budget for now. If one is wanted, the cheapest is a size limit for `app.js` in `npm run check:file`.
 
 ### GEN-021: Third-party libraries only behind a project-owned adapter (proposed, new in 0.2.0)
 
@@ -90,8 +107,9 @@ Proposal: reviewers check that a fix PR adds a test that fails without the fix, 
 **Proposed decision: `strict: true`, from the pull request that adds this file.**
 
 - Until #73, PIPE-005 was the only failing `should` rule. With the `e2e` job, `baseline check --strict` exits with 0 on `main` (baseline 0.2.0); no `should` rule fails, and none is waived.
-- In strict mode, a new `should` failure or an expired waiver turns the `conformance` job red instead of passing unnoticed. `must` rules fail the job in both modes. `proposed`, `manual` and `skip` results never do; the manual rules are covered by this review.
+- In strict mode, a new `should` failure turns the `conformance` job red instead of passing unnoticed. `must` rules fail the job in both modes. `proposed`, `manual` and `skip` results never do, and neither does an `error` on a `proposed` rule; the manual rules are covered by this review.
+- Since 0.6.0, every automatic rule is `must`, so `--strict` no longer changes the result for them. The `should` rules left for teamtodo are `manual` and never fail the job. `strict: true` stays: it costs nothing and catches a `should` rule if a later version adds one.
 - `conformance` is not a required status check (see "Engineering baseline" in `CONTRIBUTING.md`), so a red job is visible but does not block a merge. Making it required is a separate decision, best taken after the job has stayed green for a while.
 - To keep the job informational instead, set `strict: false` again; the reviews above stay valid either way.
 
-The nine `skip` results are the `REPO-*` rules: they read the live repository settings and need a token with admin rights. #79 recorded how teamtodo handles them (#54).
+The nine `REPO-*` rules read the live repository settings and need a token with admin rights. The `conformance` job passes none, so since 0.5.0 they are reported as `error` (⚠ could not be evaluated) instead of `skip`. They are `proposed`, so the job stays green. #79 recorded how teamtodo handles them (#54).
